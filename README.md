@@ -1,0 +1,1 @@
+Benchmarking Finite Difference solvers, Neural Networks, and PINNs on the 1D Viscous Burgers' Equation.
