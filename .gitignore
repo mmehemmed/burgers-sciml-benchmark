@@ -18,6 +18,7 @@ ENV/
 # Distribution / packaging
 build/
 dist/
+data/
 *.egg-info/
 .eggs/
 *.manifest
@@ -51,3 +52,4 @@ htmlcov/
 *.swp
 .DS_Store
 Thumbs.db
+
