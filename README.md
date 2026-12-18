@@ -143,7 +143,3 @@ python src/evaluate.py
 ```
 
 *Expected output:* Saves `figures/shockwave_comparison.png` and `figures/speed_vs_accuracy.png`.
-
-```
-
-```
