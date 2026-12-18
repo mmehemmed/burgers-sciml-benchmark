@@ -7,15 +7,15 @@ import torch.nn as nn
 torch.manual_seed(42)
 np.random.seed(42)
 
-device = torch.device("cpu")
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-# 1. Load Answer Key
+# Load Answer Key
 gt = np.load("data/ground_truth.npz")
 U_true = gt["u"]  # shape: (15916, 2001)
 x_true = gt["x"]  # shape: (2001,)
 t_true = gt["t"]  # shape: (15916,)
 
-# 2. Sample 10,000 random (x, t) training pairs from the grid
+# Sample 10,000 random (x, t) training pairs from the grid
 N_train = 10000
 t_idx = np.random.randint(0, len(t_true), size=N_train)
 x_idx = np.random.randint(0, len(x_true), size=N_train)
@@ -28,7 +28,7 @@ U_train = U_true[t_idx, x_idx].reshape(-1, 1)
 xt_tensor = torch.tensor(XT_train, dtype=torch.float32, device=device)
 u_tensor = torch.tensor(U_train, dtype=torch.float32, device=device)
 
-# 3. Define Pure Neural Network (2 inputs -> 4 hidden layers of 64 -> 1 output)
+# Define Pure Neural Network (2 inputs -> 4 hidden layers of 64 -> 1 output)
 class PureNN(nn.Module):
     def __init__(self):
         super().__init__()
@@ -53,11 +53,11 @@ print(f"Training tensor shape: {xt_tensor.shape}, Target shape: {u_tensor.shape}
 print(f"Total trainable parameters: {sum(p.numel() for p in model.parameters())}")
 
 
-# 4. Loss function and optimizer
+# Loss function and optimizer
 loss_fn = nn.MSELoss()
 optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
 
-# 5. Training loop (timed separately from inference)
+# Training loop (timed separately from inference)
 epochs = 5000
 train_start = time.perf_counter()
 
@@ -73,7 +73,7 @@ for epoch in range(1, epochs + 1):
 
 train_time_sec = time.perf_counter() - train_start
 
-# 6. Inference benchmark at t = 1.0 (all 2001 spatial points at once)
+# Inference benchmark at t = 1.0 (all 2001 spatial points at once)
 xt_eval = np.column_stack([x_true, np.ones_like(x_true)])
 xt_eval_tensor = torch.tensor(xt_eval, dtype=torch.float32, device=device)
 
@@ -83,7 +83,7 @@ with torch.no_grad():
     u_pred_nn = model(xt_eval_tensor).cpu().numpy().flatten()
     infer_time_ms = (time.perf_counter() - infer_start) * 1000
 
-# 7. Grade against Answer Key at t = 1.0
+# Grade against Answer Key at t = 1.0
 u_true_final = U_true[-1]
 rel_l2 = np.linalg.norm(u_pred_nn - u_true_final) / np.linalg.norm(u_true_final)
 

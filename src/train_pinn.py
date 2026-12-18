@@ -5,11 +5,11 @@ import torch.nn as nn
 
 torch.manual_seed(42)
 np.random.seed(42)
-device = torch.device("cpu")
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 nu = 0.01 / np.pi  # Same viscosity as ground truth
 
-# 1. Exact same network architecture as PureNN for a fair benchmark
+# Exact same network architecture as PureNN for a fair benchmark
 class PINN(nn.Module):
     def __init__(self):
         super().__init__()
@@ -30,7 +30,7 @@ class PINN(nn.Module):
         xt = torch.cat([x, t], dim=1)
         return self.net(xt)
 
-# 2. Physics Loss Function (uses PyTorch autograd to check Burgers' equation)
+# Physics Loss Function (uses PyTorch autograd to check Burgers' equation)
 def physics_residual(model, x, t):
     u = model(x, t)
     
@@ -49,7 +49,7 @@ model = PINN().to(device)
 print("PINN architecture and autograd physics engine ready.")
 
 
-# 3. Generate Training Points (NO interior ground-truth data used!)
+# Generate Training Points (NO interior ground-truth data used!)
 # Initial Condition (t = 0): 200 points across [-1, 1]
 N_ic = 200
 x_ic = torch.linspace(-1.0, 1.0, N_ic, device=device).view(-1, 1)
@@ -70,7 +70,7 @@ N_f = 10000
 x_f = (torch.rand(N_f, 1, device=device) * 2.0 - 1.0).requires_grad_(True)
 t_f = torch.rand(N_f, 1, device=device).requires_grad_(True)
 
-# 4. Optimizer and Training Loop
+# Optimizer and Training Loop
 optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
 epochs = 5000
 
@@ -136,7 +136,7 @@ lbfgs.step(closure)
 
 train_time_sec = time.perf_counter() - train_start
 
-# 5. Inference Benchmark at t = 1.0 against Ground Truth
+# Inference Benchmark at t = 1.0 against Ground Truth
 gt = np.load("data/ground_truth.npz")
 x_true = gt["x"]
 u_true_final = gt["u"][-1]
