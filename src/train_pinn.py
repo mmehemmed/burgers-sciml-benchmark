@@ -99,6 +99,43 @@ for epoch in range(1, epochs + 1):
 
 train_time_sec = time.perf_counter() - train_start
 
+# --- PHASE 2: L-BFGS Fine-Tuning ---
+print("\nStarting Phase 2: L-BFGS fine-tuning...")
+
+lbfgs = torch.optim.LBFGS(
+    model.parameters(),
+    lr=1.0,
+    max_iter=500,
+    history_size=50,
+    line_search_fn="strong_wolfe"
+)
+
+lbfgs_step = 0
+
+def closure():
+    global lbfgs_step
+    lbfgs.zero_grad()
+
+    loss_ic = torch.mean((model(x_ic, t_ic) - u_ic) ** 2)
+    loss_bc = torch.mean((model(x_bc, t_bc) - u_bc) ** 2)
+    f_pred = physics_residual(model, x_f, t_f)
+    loss_pde = torch.mean(f_pred ** 2)
+
+    total_loss = loss_ic + loss_bc + loss_pde
+    total_loss.backward()
+
+    lbfgs_step += 1
+    if lbfgs_step % 100 == 0:
+        print(
+            f"L-BFGS Iter {lbfgs_step} | Total: {total_loss.item():.6f} "
+            f"(IC: {loss_ic.item():.6f}, BC: {loss_bc.item():.6f}, PDE: {loss_pde.item():.6f})"
+        )
+    return total_loss
+
+lbfgs.step(closure)
+
+train_time_sec = time.perf_counter() - train_start
+
 # 5. Inference Benchmark at t = 1.0 against Ground Truth
 gt = np.load("data/ground_truth.npz")
 x_true = gt["x"]
@@ -115,9 +152,10 @@ with torch.no_grad():
 
 rel_l2 = np.linalg.norm(u_pred_pinn - u_true_final) / np.linalg.norm(u_true_final)
 
-torch.save(model.state_dict(), "data/pinn.pt")
+# Save under a new name so you keep your Adam-only checkpoint if you want
+torch.save(model.state_dict(), "data/pinn_lbfgs.pt")
 
 print("-" * 55)
-print(f"Training Time:   {train_time_sec:.2f} s")
-print(f"Inference Time:  {infer_time_ms:.3f} ms")
-print(f"Relative L2 Err: {rel_l2:.6f}")
+print(f"Total Training Time (Adam + L-BFGS): {train_time_sec:.2f} s")
+print(f"Inference Time:                      {infer_time_ms:.3f} ms")
+print(f"Relative L2 Err:                     {rel_l2:.6f}")
