@@ -1,8 +1,8 @@
 import time
 import numpy as np
 
+
 def run_fdm(nx, t_max=1.0, nu=0.01 / np.pi):
-    # Setup grid and safe time step (same as ground_truth.py)
     x = np.linspace(-1.0, 1.0, nx)
     dx = x[1] - x[0]
 
@@ -12,49 +12,48 @@ def run_fdm(nx, t_max=1.0, nu=0.01 / np.pi):
     nt = int(round(t_max / dt))
     dt = t_max / nt
 
-    # Initial wave
     u = -np.sin(np.pi * x)
     u[0] = 0.0
     u[-1] = 0.0
 
-    # Start high-precision stopwatch right before the math loop
     start_time = time.perf_counter()
 
     for _ in range(nt):
         u_next = np.zeros_like(u)
-        du_dx = np.where(
-            u[1:-1] >= 0,
-            (u[1:-1] - u[:-2]) / dx,
-            (u[2:] - u[1:-1]) / dx
-        )
-        d2u_dx2 = (u[2:] - 2 * u[1:-1] + u[:-2]) / (dx ** 2)
-        u_next[1:-1] = u[1:-1] + dt * (nu * d2u_dx2 - u[1:-1] * du_dx)
-    
+        uL = u[:-1]
+        uR = u[1:]
+        fL = 0.5 * (uL ** 2)
+        fR = 0.5 * (uR ** 2)
+        shock_flux = np.where(0.5 * (uL + uR) >= 0.0, fL, fR)
+        rare_flux = np.where((uL <= 0.0) & (0.0 <= uR), 0.0, np.minimum(fL, fR))
+        F = np.where(uL >= uR, shock_flux, rare_flux)
+
+        dF_dx = (F[1:] - F[:-1]) / dx
+        d2u_dx2 = (u[2:] - 2.0 * u[1:-1] + u[:-2]) / (dx ** 2)
+        u_next[1:-1] = u[1:-1] + dt * (nu * d2u_dx2 - dF_dx)
         u_next[0] = 0.0
         u_next[-1] = 0.0
         u = u_next
 
-    # Stop stopwatch (we only need the final wave u at t=1.0)
     runtime_sec = time.perf_counter() - start_time
-
     return x, u, runtime_sec
 
+
 if __name__ == "__main__":
-    # Load Answer Key
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--nu", type=float, default=0.01 / np.pi)
+    args = parser.parse_args()
+
     gt = np.load("data/ground_truth.npz")
     x_true = gt["x"]
-    u_true_final = gt["u"][-1]  # Final wave snapshot at t = 1.0
+    u_true_final = gt["u"][-1]
 
-    print(f"{'Grid (nx)':<12} | {'Runtime (ms)':<15} | {'Relative L2 Error':<18}")
-    print("-" * 50)
+    print(f"{'Grid (nx)':<12} | {'Runtime (ms)':<15} | {'Rel L2 (on ref grid)':<20}")
+    print("-" * 54)
 
     for nx in [51, 101, 251, 501]:
-        x_pred, u_pred, runtime = run_fdm(nx)
-        
-        # Match Answer Key points to the coarse grid positions
-        u_ref = np.interp(x_pred, x_true, u_true_final)
-        
-        # Calculate Relative L2 Error
-        rel_l2 = np.linalg.norm(u_pred - u_ref) / np.linalg.norm(u_ref)
-        
-        print(f"{nx:<12} | {runtime * 1000:<15.3f} | {rel_l2:<18.6f}")
+        x_pred, u_pred, runtime = run_fdm(nx, 1.0, args.nu)
+        u_pred_interp = np.interp(x_true, x_pred, u_pred)
+        rel_l2 = np.linalg.norm(u_pred_interp - u_true_final) / np.linalg.norm(u_true_final)
+        print(f"{nx:<12} | {runtime * 1000:<15.3f} | {rel_l2:<20.6f}")

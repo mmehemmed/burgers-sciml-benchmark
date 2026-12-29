@@ -1,145 +1,134 @@
-# 1D Viscous Burgers' Equation: Classical Solvers vs. SciML Benchmark
+# When Huber Helps: $L^2$ vs. Huber-Loss PINNs on the 1D Viscous Burgers' Equation
 
-A reproducible benchmark comparing classical **Upwind Finite Difference Methods (FDM)** against **data-driven (Pure NN)** and **physics-informed (PINN)** deep learning architectures on the **1D Viscous Burgers' Equation**.
+Reproducible benchmark code, multi-seed diagnostic logs, and evaluation scripts for **"When Huber Helps: Shock Accuracy of $L^2$ and Huber-Loss PINNs on the 1D Viscous Burgers' Equation"** (*Mehemmed Mirzaliyev and Xaliq Ehmedov, Azerbaijan Technical University*).
 
-## Problem Formulation
+We compare classical explicit upwind finite differences (FDM), a supervised multilayer perceptron (**Pure NN**), and unsupervised physics-informed neural networks (**PINNs**) trained with either squared ($L^2$) or Huber ($c = 0.1$) PDE residual penalties across three viscosity regimes ($\nu \in \{0.01/\pi, 10^{-3}, 5 \times 10^{-4}\}$) and $n = 5$ random seeds per configuration against high-accuracy Gauss–Hermite Cole–Hopf reference solutions.
 
-$$\frac{\partial u}{\partial t} + u \frac{\partial u}{\partial x} = \nu \frac{\partial^2 u}{\partial x^2}, \quad x \in [-1, 1], \quad t \in [0, 1]$$
-
-* **Viscosity:** $\nu = \frac{0.01}{\pi}$
-* **Initial Condition:** $u(x, 0) = -\sin(\pi x)$
-* **Boundary Conditions:** $u(-1, t) = u(1, t) = 0$
-
-The steepening shockwave near $x = 0$ provides a classic testbed for evaluating the **speed vs. accuracy trade-off** and optimization behavior of Scientific Machine Learning (SciML) models relative to classical grid-based solvers.
+![Multi-Seed PINN Benchmark Summary](figures/multi_seed_benchmark.png)
 
 ---
 
-## Methods Compared
+## Key Findings
 
-1. **Upwind Finite Difference Method (FDM):** Classical explicit numerical solver benchmarked across spatial resolutions `nx = 51, 101, 251, 501` against a high-resolution `nx = 2001` ground-truth reference.
-2. **Pure Neural Network (MLP):** 4-layer MLP (`64` neurons/layer, `Tanh` activations) trained via supervised MSE loss on interior `(x, t, u)` data for 5,000 Adam epochs.
-3. **Physics-Informed Neural Network (PINN):** Identical 4×64 `Tanh` architecture trained with **zero interior simulation data**, using `torch.autograd` to enforce the PDE residual along with initial and boundary conditions:
-   * **Adam only:** 5,000 first-order optimization epochs.
-   * **Adam + L-BFGS:** 5,000 Adam epochs followed by 500 second-order L-BFGS fine-tuning iterations (`strong_wolfe` line search).
+- **Moderate Viscosity ($\nu = 0.01/\pi \approx 3.18 \times 10^{-3}$):** Two-stage Adam + L-BFGS optimization reaches sub-percent relative $L^2$ error across all seeds (`0.0029 ± 0.0015` for Huber vs. `0.0034 ± 0.0017` for $L^2$ at $t = 1.0$), outperforming the supervised Pure NN (`0.0079`) and a $501$-point upwind FDM grid (`0.0222`) with under `1 ms` GPU inference.
+- **Intermediate Viscosity ($\nu = 10^{-3}$):** Standard $L^2$ loss suffers from early shock-smearing outliers ($\ell/\ell^* = 24.15 \pm 51.84$ at $t = 0.50$) and large seed variance. Huber ($c = 0.1$) forms crisp viscous $\tanh$ shocks on every seed ($\rho_s \in [0.9774, 0.9999]$), reduces mean $t = 1.0$ shock position drift by **58.5%** (`0.0271` vs. `0.0654`), and lowers mean relative $L^2$ error by **29.0%–46.0%**, though unsupervised PINNs remain `6.6–9.3×` less accurate than $n_x = 501$ FDM (`0.0533`).
+- **Low Viscosity ($\nu = 5 \times 10^{-4}$) & Shock-Drift Scaling:** Under a fixed uniform budget of $N_f = 10{,}000$ collocation points, Huber sharpens early shock formation at $t = 0.50$ (exploratory `p = 0.008` on width and shape), while terminal global $L^2$ error across all $n = 20$ low-viscosity runs ($\nu \le 10^{-3}$) is governed by Rankine–Hugoniot shock drift ($\varepsilon_{L^2} \propto \sqrt{|x_\theta - x_s|}$, **Pearson $r = 0.9984$**).
 
 ---
 
-## Final Benchmark Results ($t = 1.0$, CPU)
-
-| Method | Resolution / Setup | Upfront Training | Inference Time | Relative $L_2$ Error |
-| :--- | :--- | :--- | :--- | :--- |
-| **FDM (Coarse)** | `nx = 51` | 0 s | 2.706 ms | 0.050429 |
-| **FDM (Low-Med)** | `nx = 101` | 0 s | 4.077 ms | 0.049204 |
-| **FDM (Medium)** | `nx = 251` | 0 s | 13.333 ms | 0.029146 |
-| **FDM (Fine)** | `nx = 501` | 0 s | 42.248 ms | 0.014664 |
-| **Pure NN (MLP)** | 4×64 `Tanh` (data-driven) | 136.20 s | 1.932 ms | 0.028192 |
-| **PINN (Adam only)** | 4×64 `Tanh` (PDE-only) | 779.65 s | 1.850 ms | 0.263815 |
-| **PINN (Adam + L-BFGS)** | 4×64 `Tanh` (PDE-only) | 888.00 s | 1.988 ms | 0.052452 |
-
-### Key Takeaways
-* **Speed–Accuracy Advantage:** Pure NN outperformed the `nx = 251` FDM baseline in accuracy (`0.0282` vs. `0.0291`) while running **~6.9× faster** at inference (`1.932 ms` vs. `13.333 ms`) across all 2,001 spatial points simultaneously (breaking even on training cost after ~11,950 queries).
-* **Second-Order Optimization Is Essential for Shocks:** Adding L-BFGS fine-tuning reduced the zero-data PINN's Relative $L_2$ Error by **~5×** (`0.2638` → `0.0525`) with only ~108 seconds of additional training time, nearly matching coarse FDM (`nx = 51`) accuracy at faster inference (`1.988 ms` vs. `2.706 ms`).
-
----
-
-## Visual Comparisons
-
-![Shockwave Comparison at t = 1.0](figures/shockwave_comparison.png)
-
-![Speed vs. Accuracy Pareto Trade-Off](figures/speed_vs_accuracy.png)
-
----
-
-## Project Structure
+## Repository Structure
 
 ```text
-├── data/                   # Local simulation outputs & model weights (gitignored)
-│   ├── ground_truth.npz    # High-resolution reference solution (nx = 2001)
-│   ├── pure_nn.pt          # Trained Pure NN checkpoint
-│   └── pinn_lbfgs.pt       # Trained PINN (Adam + L-BFGS) checkpoint
-├── figures/                # Generated benchmark plots
-│   ├── shockwave_comparison.png
-│   └── speed_vs_accuracy.png
+burgers-sciml-benchmark/
 ├── src/
-│   ├── ground_truth.py     # Generates high-resolution reference data (nx = 2001)
-│   ├── math_solver.py      # Benchmarks upwind FDM across coarse-to-fine grids
-│   ├── train_nn.py         # Trains and benchmarks the Pure MLP baseline
-│   ├── train_pinn.py       # Trains and benchmarks the PINN (Adam + L-BFGS)
-│   └── evaluate.py         # Generates shockwave overlay and Pareto plots
+│   ├── ground_truth.py       # Log-sum-exp Gauss-Hermite Cole-Hopf solver
+│   ├── math_solver.py        # Conservative Godunov upwind FDM baseline
+│   ├── train_nn.py           # Supervised Pure NN baseline (4x64 tanh MLP)
+│   ├── train_pinn.py         # Unsupervised PINN (L2 & Huber c=0.1, Adam + L-BFGS)
+│   ├── evaluate.py           # Single-run plots + --aggregate diagnostics
+│   └── run_sweep.py          # Full multi-viscosity, multi-seed runner
+├── data/
+│   ├── all_runs.csv          # Raw metrics across 30 PINNs x 3 snapshots (90 rows)
+│   ├── summary_mean_std.csv  # Aggregated mean ± sample SD (ddof=1) table (18 rows)
+│   └── sweep_results.txt     # Complete training, timing, and evaluation log
+├── figures/
+│   ├── sweep_benchmark_summary.png
+│   ├── shockwave_comparison.png
+│   ├── error_heatmaps.png
+│   └── time_snapshots.png
 ├── .gitignore
-├── requirements.txt
 └── README.md
-
 ```
 
 ---
 
-## Installation, Data Generation & How to Run
+## Setup and Installation
 
-### 1. Prerequisites & Libraries
-
-This project requires **Python 3.9+** and the packages listed in `requirements.txt`:
-
-* `numpy` — Vectorized finite difference solvers and numerical error metrics
-* `torch` — Neural network training, automatic differentiation (`autograd`), and inference timing
-* `matplotlib` — Visualization of shockwave profiles and benchmark comparisons
-
-### 2. Environment Setup
-
-Clone the repository, create a virtual environment, and install the dependencies:
+Clone the repository, create a Python virtual environment, and install the required packages:
 
 ```bash
-git clone [https://github.com/mmehemmed/burgers-sciml-benchmark.git](https://github.com/mmehemmed/burgers-sciml-benchmark.git)
+git clone https://github.com/mmehemmed/burgers-sciml-benchmark.git
 cd burgers-sciml-benchmark
 python -m venv .venv
-source .venv/bin/activate        # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-
+source .venv/bin/activate
+pip install torch numpy scipy pandas matplotlib seaborn
 ```
 
-### 3. Generate the Ground Truth Dataset (Required First Step)
+On Windows PowerShell, activate the environment with:
 
-Because `data/ground_truth.npz` (~243 MB) exceeds GitHub's file size limit, the `data/` folder is excluded from Git. Generate the reference solution locally before running any benchmarks:
-
-```bash
-mkdir -p data
-python src/ground_truth.py
-
+```powershell
+.venv\Scripts\Activate.ps1
 ```
 
-*Expected output:* Creates `data/ground_truth.npz` (`15,916` time steps × `2,001` spatial grid points) and prints `any NaN? False`.
+---
 
-### 4. Run the Benchmarks
+## Reproducing the Experiments
 
-Once `data/ground_truth.npz` exists, run each script independently:
+### 1. Single Viscosity and Seed
 
-* **Classical Finite Difference Baseline (FDM):**
+Run each stage sequentially for a chosen viscosity (for example, $\nu = 0.001$) and random seed:
+
 ```bash
-python src/math_solver.py
+# 1. Generate Cole-Hopf reference grid
+python src/ground_truth.py 0.001
 
-```
-
-
-* **Pure Data-Driven Neural Network (MLP):**
-```bash
+# 2. Run classical FDM and supervised Pure NN baselines
+python src/math_solver.py --nu 0.001
 python src/train_nn.py
 
+# 3. Train L2 and Huber PINNs (Adam + L-BFGS)
+python src/train_pinn.py --nu 0.001 --loss l2 --seed 0
+python src/train_pinn.py --nu 0.001 --loss huber --seed 0
+
+# 4. Generate diagnostic table and figures
+python src/evaluate.py --seed 0
 ```
 
+### 2. Full Multi-Viscosity, Multi-Seed Sweep
 
-* **Physics-Informed Neural Network (PINN):**
+To run all three viscosities and five seeds, then aggregate the results on the refined $n_x = 20{,}001$ ($\Delta x = 10^{-4}$) grid:
+
 ```bash
-python src/train_pinn.py
-
+python src/run_sweep.py
+python src/evaluate.py --aggregate
 ```
 
+This evaluates all 30 saved `pinn_lbfgs_*_nu*_seed*.pt` checkpoints against 256-node Gauss–Hermite Cole–Hopf quadrature and writes `data/all_runs.csv` and `data/summary_mean_std.csv`.
 
+---
 
-### 5. Generate Evaluation Plots
+## Summary Benchmark Results ($t = 1.0$)
 
-```bash
-python src/evaluate.py
+PINN metrics report `mean ± sample SD` (`ddof = 1`, $n = 5$ seeds) evaluated on the refined $n_x = 20{,}001$ Cole–Hopf grid:
 
+| Viscosity $\nu$ | Method | Train Time (s) | Infer / Solve (ms) | Rel. $L^2$ ($t = 1.0$) | Pos. Err. $\|x_\theta - x_s\|$ |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **$0.01/\pi$** | FDM ($n_x = 501$, CPU) | — | `42.88` | `0.0222` | `0.0000` |
+| | Pure NN (Supervised, GPU) | `19.18` | `0.78` | `0.0079` | `0.0000` |
+| | PINN ($L^2$, GPU) | `308.2 ± 21.6` | `0.78 ± 0.25` | `0.0034 ± 0.0017` | `0.0002 ± 0.0001` |
+| | **PINN (Huber, GPU)** | `293.6 ± 18.5` | `0.91 ± 0.22` | **`0.0029 ± 0.0015`** | `0.0002 ± 0.0001` |
+| **$10^{-3}$** | FDM ($n_x = 501$, CPU) | — | `27.66` | `0.0533` | `0.0020` |
+| | **Pure NN (Supervised, GPU)** | `19.05` | `0.74` | **`0.0111`** | `0.0000` |
+| | PINN ($L^2$, GPU) | `340.5 ± 90.7` | `0.90 ± 0.24` | `0.4937 ± 0.3879` | `0.0654 ± 0.0774` |
+| | PINN (Huber, GPU) | `408.8 ± 12.7` | `0.79 ± 0.16` | `0.3505 ± 0.1589` | `0.0271 ± 0.0204` |
+| **$5 \times 10^{-4}$** | FDM ($n_x = 501$, CPU) | — | `25.70` | `0.0648` | `0.0020` |
+| | **Pure NN (Supervised, GPU)** | `18.47` | `1.19` | **`0.0342`** | `0.0010` |
+| | PINN ($L^2$, GPU) | `297.0 ± 62.0` | `1.00 ± 0.28` | `0.3814 ± 0.2393` | `0.0341 ± 0.0395` |
+| | PINN (Huber, GPU) | `348.4 ± 94.9` | `0.99 ± 0.27` | `0.3679 ± 0.2856` | `0.0360 ± 0.0491` |
+
+*(Replacing non-conservative $u \partial_x u$ upwinding with a conservative Godunov flux $\partial_x(\frac{1}{2}u^2)$ in `src/math_solver.py` further reduces $n_x = 501$ FDM relative $L^2$ error to `0.0160`, `0.0296`, and `0.0411` across the three viscosities.)*
+
+---
+
+## Citation
+
+If you use this benchmark or code in your research, please cite:
+
+```bibtex
+@article{mirzaliyev2026huber,
+  title   = {When Huber Helps: Shock Accuracy of {$L^2$} and Huber-Loss {PINNs} on the 1D Viscous {Burgers'} Equation},
+  author  = {Mirzaliyev, Mehemmed and Ehmedov, Xaliq},
+  year    = {2026},
+  note    = {Preprint, Azerbaijan Technical University}
+}
 ```
-
-*Expected output:* Saves `figures/shockwave_comparison.png` and `figures/speed_vs_accuracy.png`.

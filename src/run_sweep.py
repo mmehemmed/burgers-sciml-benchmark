@@ -4,22 +4,20 @@ import sys
 
 VISCOSITIES = [0.01 / 3.141592653589793, 1e-3, 5e-4]
 LOSS_TYPES = ["l2", "huber"]
-SEEDS = [0, 1, 2, 3, 4]  # change to list(range(10)) for 10 seeds
+SEEDS = [0, 1, 2, 3, 4]
 
 python = sys.executable
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-os.chdir(ROOT)  # always run from project root so data/ paths never break
+os.chdir(ROOT)
 os.makedirs("data", exist_ok=True)
 
 log_file = "data/sweep_results.txt"
 
 with open(log_file, "a") as f:
     for nu in VISCOSITIES:
-        # 1. Generate ground truth ONCE per viscosity
         print(f"\n=== [1/3] Ground Truth for nu={nu:.6f} ===")
         subprocess.run([python, "src/ground_truth.py", str(nu)], check=True)
 
-        # 2. Run FDM & Pure NN ONCE per viscosity
         print(f"\n=== [2/3] Baselines (FDM + Pure NN) for nu={nu:.6f} ===")
         res_fdm = subprocess.run(
             [python, "src/math_solver.py", "--nu", str(nu)],
@@ -36,7 +34,6 @@ with open(log_file, "a") as f:
         f.write(res_nn.stdout + "\n")
         f.flush()
 
-        # 3. Sweep all losses and seeds using that SAME ground_truth.npz
         for loss in LOSS_TYPES:
             for seed in SEEDS:
                 print(f"\n--- [3/3] PINN: nu={nu:.6f} | loss={loss} | seed={seed} ---")
@@ -47,8 +44,10 @@ with open(log_file, "a") as f:
                 print(res_train.stdout)
 
                 res_eval = subprocess.run(
-                    [python, "src/evaluate.py"],
-                    capture_output=True, text=True, check=True
+                    [sys.executable, "src/evaluate.py", "--seed", str(seed)],
+                    capture_output=True,
+                    text=True,
+                    check=True,
                 )
                 print(res_eval.stdout)
 

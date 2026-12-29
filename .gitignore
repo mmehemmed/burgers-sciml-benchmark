@@ -1,55 +1,40 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
+*.pt
+*.pth
+*.ckpt
+*.npz
+*.npy
 
-# Virtual environments
+data/*
+!data/all_runs.csv
+!data/summary_mean_std.csv
+!data/sweep_results.txt
+*.bak
+
 .venv/
 venv/
 env/
 ENV/
 
-# Secrets & local environment variables
-.env
-.env.*
-!.env.example
-
-# Distribution / packaging
-build/
-dist/
-data/
-*.egg-info/
-.eggs/
-*.manifest
-*.spec
-
-# Testing & coverage
-.pytest_cache/
-.tox/
-.nox/
-.coverage
-.coverage.*
-htmlcov/
-.hypothesis/
-
-# Linters & type checkers
-.mypy_cache/
-.ruff_cache/
-.pytype/
-
-# Jupyter Notebook
-.ipynb_checkpoints/
-
-# Databases & local logs
-*.log
-*.sqlite3
-*.db
-
-# IDEs & OS files
 .vscode/
 .idea/
 *.swp
+*.swo
+
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
 .DS_Store
 Thumbs.db
 
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
