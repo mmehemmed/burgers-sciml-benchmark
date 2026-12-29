@@ -19,6 +19,8 @@ Epoch 5000/5000 | MSE Loss: 0.000020
 Training Time:   19.18 s
 Inference Time:  0.783 ms
 Relative L2 Err: 0.007850
+Rel L2 (nx=20001):  0.007842
+Pos Err (nx=20001): 0.000200
 
 
 === nu=0.003183 | loss=l2 | seed=0 ===
@@ -473,6 +475,8 @@ Epoch 5000/5000 | MSE Loss: 0.000030
 Training Time:   19.05 s
 Inference Time:  0.737 ms
 Relative L2 Err: 0.011066
+Rel L2 (nx=20001):  0.011058
+Pos Err (nx=20001): 0.000100
 
 
 
@@ -962,6 +966,8 @@ Epoch 5000/5000 | MSE Loss: 0.000079
 Training Time:   18.47 s
 Inference Time:  1.194 ms
 Relative L2 Err: 0.034241
+Rel L2 (nx=20001):  0.034242
+Pos Err (nx=20001): 0.000900
 
 
 

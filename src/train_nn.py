@@ -75,6 +75,7 @@ xt_eval_tensor = torch.tensor(xt_eval, dtype=torch.float32, device=device)
 
 model.eval()
 with torch.no_grad():
+    torch.cuda.synchronize
     infer_start = time.perf_counter()
     u_pred_nn = model(xt_eval_tensor).cpu().numpy().flatten()
     infer_time_ms = (time.perf_counter() - infer_start) * 1000
@@ -88,3 +89,20 @@ print("-" * 50)
 print(f"Training Time:   {train_time_sec:.2f} s")
 print(f"Inference Time:  {infer_time_ms:.3f} ms")
 print(f"Relative L2 Err: {rel_l2:.6f}")
+
+from ground_truth import exact_burgers_cole_hopf
+
+nu = float(gt["nu"])
+x_fine = np.linspace(-1.0, 1.0, 20001)
+u_true_fine = exact_burgers_cole_hopf(x_fine, 1.0, nu=nu, n_quad=256)
+
+x_t = torch.tensor(x_fine, dtype=torch.float32, device=device).view(-1, 1).requires_grad_(True)
+u_p = model(torch.cat([x_t, torch.ones_like(x_t)], dim=1))
+ux_p = torch.autograd.grad(u_p, x_t, torch.ones_like(u_p))[0].detach().cpu().numpy().ravel()
+u_pred_fine = u_p.detach().cpu().numpy().ravel()
+
+rel_l2_20k = np.linalg.norm(u_pred_fine - u_true_fine) / np.linalg.norm(u_true_fine)
+pos_err_20k = abs(x_fine[np.argmax(np.abs(ux_p))] - 0.0)
+
+print(f"Rel L2 (nx=20001):  {rel_l2_20k:.6f}")
+print(f"Pos Err (nx=20001): {pos_err_20k:.6f}")
