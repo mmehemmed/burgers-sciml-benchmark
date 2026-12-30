@@ -1,5 +1,7 @@
 # When Huber Helps: $L^2$ vs. Huber-Loss PINNs on the 1D Viscous Burgers' Equation
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25797665.svg)](https://doi.org/10.5281/zenodo.25797665)
+
 Reproducible benchmark code, multi-seed diagnostic logs, and evaluation scripts for **"When Huber Helps: Shock Accuracy of $L^2$ and Huber-Loss PINNs on the 1D Viscous Burgers' Equation"** (*Mehemmed Mirzaliyev and Xaliq Ehmedov, Azerbaijan Technical University*).
 
 We compare classical explicit upwind finite differences (FDM), a supervised multilayer perceptron (**Pure NN**), and unsupervised physics-informed neural networks (**PINNs**) trained with either squared ($L^2$) or Huber ($c = 0.1$) PDE residual penalties across three viscosity regimes ($\nu \in \{0.01/\pi, 10^{-3}, 5 \times 10^{-4}\}$) and $n = 5$ random seeds per configuration against high-accuracy Gauss–Hermite Cole–Hopf reference solutions.
