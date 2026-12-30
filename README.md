@@ -21,16 +21,16 @@ We compare classical explicit upwind finite differences (FDM), a supervised mult
 ```text
 burgers-sciml-benchmark/
 ├── src/
-│   ├── ground_truth.py       # Log-sum-exp Gauss-Hermite Cole-Hopf solver
-│   ├── math_solver.py        # Conservative Godunov upwind FDM baseline
-│   ├── train_nn.py           # Supervised Pure NN baseline (4x64 tanh MLP)
-│   ├── train_pinn.py         # Unsupervised PINN (L2 & Huber c=0.1, Adam + L-BFGS)
-│   ├── evaluate.py           # Single-run plots + --aggregate diagnostics
-│   └── run_sweep.py          # Full multi-viscosity, multi-seed runner
+│   ├── ground_truth.py
+│   ├── math_solver.py
+│   ├── train_nn.py
+│   ├── train_pinn.py
+│   ├── evaluate.py
+│   └── run_sweep.py
 ├── data/
-│   ├── all_runs.csv          # Raw metrics across 30 PINNs x 3 snapshots (90 rows)
-│   ├── summary_mean_std.csv  # Aggregated mean ± sample SD (ddof=1) table (18 rows)
-│   └── sweep_results.txt     # Complete training, timing, and evaluation log
+│   ├── all_runs.csv
+│   ├── summary_mean_std.csv
+│   └── sweep_results.txt
 ├── figures/
 │   ├── sweep_benchmark_summary.png
 │   ├── shockwave_comparison.png
@@ -99,22 +99,20 @@ This evaluates all 30 saved `pinn_lbfgs_*_nu*_seed*.pt` checkpoints against 256-
 
 ## Summary Benchmark Results ($t = 1.0$)
 
-PINN metrics report `mean ± sample SD` (`ddof = 1`, $n = 5$ seeds) evaluated on the refined $n_x = 20{,}001$ Cole–Hopf grid:
-
-| Viscosity $\nu$ | Method | Train Time (s) | Infer / Solve (ms) | Rel. $L^2$ ($t = 1.0$) | Pos. Err. $\|x_\theta - x_s\|$ |
-| :--- | :--- | :---: | :---: | :---: | :---: |
+| Viscosity $\nu$ | Method | Train Time (s) | Infer / Solve (ms) | Rel. $L^2$ ($t = 1.0$) | Pos. Err. $\Vert{}x_\theta - x_s\Vert{}$ |
+| --- | --- | --- | --- | --- | --- |
 | **$0.01/\pi$** | FDM ($n_x = 501$, CPU) | — | `42.88` | `0.0222` | `0.0000` |
-| | Pure NN (Supervised, GPU) | `19.18` | `0.78` | `0.0079` | `0.0000` |
-| | PINN ($L^2$, GPU) | `308.2 ± 21.6` | `0.78 ± 0.25` | `0.0034 ± 0.0017` | `0.0002 ± 0.0001` |
-| | **PINN (Huber, GPU)** | `293.6 ± 18.5` | `0.91 ± 0.22` | **`0.0029 ± 0.0015`** | `0.0002 ± 0.0001` |
+|  | Pure NN (Supervised, GPU) | `19.18` | `0.78` | `0.0078` | `0.0002` |
+|  | PINN ($L^2$, GPU) | `308.2 ± 21.6` | `0.78 ± 0.25` | `0.0034 ± 0.0017` | `0.0002 ± 0.0001` |
+|  | **PINN (Huber, GPU)** | `293.6 ± 18.5` | `0.91 ± 0.22` | **`0.0029 ± 0.0015`** | `0.0002 ± 0.0001` |
 | **$10^{-3}$** | FDM ($n_x = 501$, CPU) | — | `27.66` | `0.0533` | `0.0020` |
-| | **Pure NN (Supervised, GPU)** | `19.05` | `0.74` | **`0.0111`** | `0.0000` |
-| | PINN ($L^2$, GPU) | `340.5 ± 90.7` | `0.90 ± 0.24` | `0.4937 ± 0.3879` | `0.0654 ± 0.0774` |
-| | PINN (Huber, GPU) | `408.8 ± 12.7` | `0.79 ± 0.16` | `0.3505 ± 0.1589` | `0.0271 ± 0.0204` |
+|  | **Pure NN (Supervised, GPU)** | `19.05` | `0.74` | **`0.0111`** | `0.0001` |
+|  | PINN ($L^2$, GPU) | `340.5 ± 90.7` | `0.90 ± 0.24` | `0.4937 ± 0.3879` | `0.0654 ± 0.0774` |
+|  | PINN (Huber, GPU) | `408.8 ± 12.7` | `0.79 ± 0.16` | `0.3505 ± 0.1589` | `0.0271 ± 0.0204` |
 | **$5 \times 10^{-4}$** | FDM ($n_x = 501$, CPU) | — | `25.70` | `0.0648` | `0.0020` |
-| | **Pure NN (Supervised, GPU)** | `18.47` | `1.19` | **`0.0342`** | `0.0010` |
-| | PINN ($L^2$, GPU) | `297.0 ± 62.0` | `1.00 ± 0.28` | `0.3814 ± 0.2393` | `0.0341 ± 0.0395` |
-| | PINN (Huber, GPU) | `348.4 ± 94.9` | `0.99 ± 0.27` | `0.3679 ± 0.2856` | `0.0360 ± 0.0491` |
+|  | **Pure NN (Supervised, GPU)** | `18.47` | `1.19` | **`0.0342`** | `0.0009` |
+|  | PINN ($L^2$, GPU) | `297.0 ± 62.0` | `1.00 ± 0.28` | `0.3814 ± 0.2393` | `0.0341 ± 0.0395` |
+|  | PINN (Huber, GPU) | `348.4 ± 94.9` | `0.99 ± 0.27` | `0.3679 ± 0.2856` | `0.0360 ± 0.0491` |
 
 *(Replacing non-conservative $u \partial_x u$ upwinding with a conservative Godunov flux $\partial_x(\frac{1}{2}u^2)$ in `src/math_solver.py` further reduces $n_x = 501$ FDM relative $L^2$ error to `0.0160`, `0.0296`, and `0.0411` across the three viscosities.)*
 

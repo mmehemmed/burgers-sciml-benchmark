@@ -75,7 +75,7 @@ xt_eval_tensor = torch.tensor(xt_eval, dtype=torch.float32, device=device)
 
 model.eval()
 with torch.no_grad():
-    torch.cuda.synchronize
+    torch.cuda.synchronize()
     infer_start = time.perf_counter()
     u_pred_nn = model(xt_eval_tensor).cpu().numpy().flatten()
     infer_time_ms = (time.perf_counter() - infer_start) * 1000
