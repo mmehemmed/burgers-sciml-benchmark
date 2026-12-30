@@ -125,7 +125,7 @@ If you use this benchmark or code in your research, please cite:
 ```bibtex
 @article{mirzaliyev2026huber,
   title   = {When Huber Helps: Shock Accuracy of {$L^2$} and Huber-Loss {PINNs} on the 1D Viscous {Burgers'} Equation},
-  author  = {Mirzaliyev, Mehemmed and Ehmedov, Xaliq},
+  author  = {Mirzaliyev, Mehemmed},
   year    = {2026},
   note    = {Preprint, Azerbaijan Technical University}
 }
