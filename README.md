@@ -4,7 +4,7 @@ Reproducible benchmark code, multi-seed diagnostic logs, and evaluation scripts 
 
 We compare classical explicit upwind finite differences (FDM), a supervised multilayer perceptron (**Pure NN**), and unsupervised physics-informed neural networks (**PINNs**) trained with either squared ($L^2$) or Huber ($c = 0.1$) PDE residual penalties across three viscosity regimes ($\nu \in \{0.01/\pi, 10^{-3}, 5 \times 10^{-4}\}$) and $n = 5$ random seeds per configuration against high-accuracy Gauss–Hermite Cole–Hopf reference solutions.
 
-![Multi-Seed PINN Benchmark Summary](figures/multi_seed_benchmark.png)
+![Multi-Seed PINN Benchmark Summary](figures/sweep_benchmark_summary.png)
 
 ---
 
